@@ -59,7 +59,6 @@ jobs:
     - name: Install buildozer and dependencies
       run: |
         pip3 install --upgrade pip
-        # Install buildozer
         pip3 install buildozer==1.2.0 cython==0.29.21
 
     - name: Find buildozer installation location
@@ -73,21 +72,21 @@ jobs:
     - name: Create patched download.py file
       run: |
         # Create a patched download function that uses wget instead of urlretrieve
-        cat > $BUILDOZER_DIR/download.py << 'EOF'
+        cat > $BUILDOZER_DIR/download.py << 'PYTHON_EOF'
 import os
 import subprocess
 import sys
 
 def download(url, filename, report_hook=None):
     """Download a file using wget, bypassing the problematic urlretrieve."""
-    print(f"Downloading {url} to {filename}")
+    print("Downloading " + url + " to " + filename)
     
     # Use wget to download the file
     result = subprocess.run(["wget", "-O", filename, url], 
                           capture_output=True, text=True)
     
     if result.returncode != 0:
-        print(f"Error downloading {url}: {result.stderr}")
+        print("Error downloading " + url + ": " + result.stderr)
         sys.exit(1)
     
     # If report_hook is provided, call it to simulate progress
@@ -98,7 +97,7 @@ def download(url, filename, report_hook=None):
         report_hook(filesize // 1024, filesize % 1024, filesize)
     
     return filename, None
-EOF
+PYTHON_EOF
         echo "Created patched download.py file successfully!"
 
     - name: Modify buildozer __init__.py to use patched download function
