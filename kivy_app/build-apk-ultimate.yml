@@ -1,0 +1,125 @@
+name: Build Android APK (Ultimate Solution)
+
+on:
+  workflow_dispatch:  # Manual trigger only
+
+jobs:
+  build:
+    runs-on: ubuntu-20.04  # Use more stable Ubuntu version
+    timeout-minutes: 180
+
+    steps:
+    - uses: actions/checkout@v3
+
+    - name: Install system dependencies
+      run: |
+        sudo apt-get update -y
+        sudo apt-get install -y \
+          build-essential \
+          ccache \
+          git \
+          libncurses5:i386 \
+          libstdc++6:i386 \
+          libgtk2.0-0:i386 \
+          libpangox-1.0-0:i386 \
+          libpangoxft-1.0-0:i386 \
+          libidn11:i386 \
+          python3 \
+          python3-pip \
+          python3-setuptools \
+          python3-wheel \
+          curl \
+          wget \
+          zip \
+          unzip \
+          openjdk-11-jdk-headless
+
+    - name: Create build directory
+      run: mkdir -p $GITHUB_WORKSPACE/kivy_app/bin
+
+    - name: Create buildozer.spec file
+      run: |
+        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << EOF
+[app]
+title = License Plate Recognition
+package.name = licenseplaterecognition
+package.domain = org.example
+source.dir = .
+source.include_exts = py,png,jpg,kv
+requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow
+orientation = landscape
+
+[android]
+android.permissions = CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
+android.api = 31
+android.minapi = 21
+android.ndk = 23.1.7779620
+android.use_androidx = True
+fullscreen = 0
+EOF
+
+    - name: Install buildozer with patched download function
+      run: |
+        pip3 install --upgrade pip
+        # Install buildozer
+        pip3 install buildozer==1.2.0 cython==0.29.21
+        
+        # Find buildozer installation location
+        BUILDOZER_PATH=$(python3 -c "import buildozer; print(buildozer.__file__)")
+        BUILDOZER_DIR=$(dirname $BUILDOZER_PATH)
+        echo "Buildozer found at: $BUILDOZER_DIR"
+        
+        # Create a patched download function that uses wget instead of urlretrieve
+        cat > $BUILDOZER_DIR/download.py << EOF
+import os
+import subprocess
+import sys
+
+def download(url, filename, report_hook=None):
+    """Download a file using wget, bypassing the problematic urlretrieve."""
+    print(f"Downloading {url} to {filename}")
+    
+    # Use wget to download the file
+    result = subprocess.run(["wget", "-O", filename, url], 
+                          capture_output=True, text=True)
+    
+    if result.returncode != 0:
+        print(f"Error downloading {url}: {result.stderr}")
+        sys.exit(1)
+    
+    # If report_hook is provided, call it to simulate progress
+    if report_hook:
+        filesize = os.path.getsize(filename)
+        report_hook(0, 1024, filesize)
+        report_hook(filesize // 1024, 1024, filesize)
+        report_hook(filesize // 1024, filesize % 1024, filesize)
+    
+    return filename, None
+EOF
+
+        # Modify buildozer's __init__.py to use our patched download function
+        sed -i "s/from urllib.request import urlretrieve/from .download import download as urlretrieve/" $BUILDOZER_DIR/__init__.py
+        
+        echo "Buildozer download function patched successfully!"
+
+    - name: Build APK
+      working-directory: $GITHUB_WORKSPACE/kivy_app
+      run: |
+        # Set BUILDOZER_NO_DOWNLOAD to use our patched function
+        export BUILDOZER_NO_DOWNLOAD=1
+        
+        # Run buildozer with verbose output
+        buildozer android debug -v
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v3
+      with:
+        name: license-plate-recognition-apk
+        path: ${{ github.workspace }}/kivy_app/bin/*.apk
+
+    - name: Upload logs
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: build-logs
+        path: ${{ github.workspace }}/kivy_app/*.log
