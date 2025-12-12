@@ -38,31 +38,25 @@ jobs:
       run: mkdir -p $GITHUB_WORKSPACE/kivy_app/bin
 
     - name: Create buildozer.spec file
-      uses: actions/github-script@v6
-      with:
-        script: |
-          const specContent = `[app]
-          title = License Plate Recognition
-          package.name = licenseplaterecognition
-          package.domain = org.example
-          source.dir = .
-          source.include_exts = py,png,jpg,kv
-          requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow
-          orientation = landscape
+      run: |
+        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << 'EOF'
+[app]
+title = License Plate Recognition
+package.name = licenseplaterecognition
+package.domain = org.example
+source.dir = .
+source.include_exts = py,png,jpg,kv
+requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow
+orientation = landscape
 
-          [android]
-          android.permissions = CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
-          android.api = 31
-          android.minapi = 21
-          android.ndk = 23.1.7779620
-          android.use_androidx = True
-          fullscreen = 0
-          `;
-          const fs = require('fs');
-          const path = require('path');
-          const filePath = path.join(process.env.GITHUB_WORKSPACE, 'kivy_app', 'buildozer.spec');
-          fs.writeFileSync(filePath, specContent.replace(/^\s{10}/gm, ''));
-          console.log('Created buildozer.spec file successfully!');
+[android]
+android.permissions = CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
+android.api = 31
+android.minapi = 21
+android.ndk = 23.1.7779620
+android.use_androidx = True
+fullscreen = 0
+EOF
 
     - name: Install buildozer and dependencies
       run: |
@@ -79,39 +73,35 @@ jobs:
         echo "Buildozer found at: $BUILDOZER_DIR"
 
     - name: Create patched download.py file
-      uses: actions/github-script@v6
-      with:
-        script: |
-          const downloadContent = `import os
-          import subprocess
-          import sys
-          
-          def download(url, filename, report_hook=None):
-              """Download a file using wget, bypassing the problematic urlretrieve."""
-              print(f"Downloading {url} to {filename}")
-              
-              # Use wget to download the file
-              result = subprocess.run(["wget", "-O", filename, url], 
-                                    capture_output=True, text=True)
-              
-              if result.returncode != 0:
-                  print(f"Error downloading {url}: {result.stderr}")
-                  sys.exit(1)
-              
-              # If report_hook is provided, call it to simulate progress
-              if report_hook:
-                  filesize = os.path.getsize(filename)
-                  report_hook(0, 1024, filesize)
-                  report_hook(filesize // 1024, 1024, filesize)
-                  report_hook(filesize // 1024, filesize % 1024, filesize)
-              
-              return filename, None
-          `;
-          const fs = require('fs');
-          const path = require('path');
-          const filePath = path.join(process.env.BUILDOZER_DIR, 'download.py');
-          fs.writeFileSync(filePath, downloadContent.replace(/^\s{10}/gm, ''));
-          console.log('Created patched download.py file successfully!');
+      run: |
+        # Create a patched download function that uses wget instead of urlretrieve
+        cat > $BUILDOZER_DIR/download.py << 'EOF'
+import os
+import subprocess
+import sys
+
+def download(url, filename, report_hook=None):
+    """Download a file using wget, bypassing the problematic urlretrieve."""
+    print(f"Downloading {url} to {filename}")
+    
+    # Use wget to download the file
+    result = subprocess.run(["wget", "-O", filename, url], 
+                          capture_output=True, text=True)
+    
+    if result.returncode != 0:
+        print(f"Error downloading {url}: {result.stderr}")
+        sys.exit(1)
+    
+    # If report_hook is provided, call it to simulate progress
+    if report_hook:
+        filesize = os.path.getsize(filename)
+        report_hook(0, 1024, filesize)
+        report_hook(filesize // 1024, 1024, filesize)
+        report_hook(filesize // 1024, filesize % 1024, filesize)
+    
+    return filename, None
+EOF
+        echo "Created patched download.py file successfully!"
 
     - name: Modify buildozer __init__.py to use patched download function
       run: |
