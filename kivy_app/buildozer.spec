@@ -32,7 +32,7 @@ version = 0.1
 
 # (str) Application requirements
 # comma separated e.g. requirements = sqlite3,kivy
-requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow
+requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow,pytesseract
 
 # (str) Custom source folders for requirements
 # Sets custom source for any requirements with recipes
