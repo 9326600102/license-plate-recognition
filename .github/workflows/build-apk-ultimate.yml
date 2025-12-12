@@ -39,24 +39,22 @@ jobs:
 
     - name: Create buildozer.spec file
       run: |
-        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << 'EOF'
-[app]
-title = License Plate Recognition
-package.name = licenseplaterecognition
-package.domain = org.example
-source.dir = .
-source.include_exts = py,png,jpg,kv
-requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow
-orientation = landscape
-
-[android]
-android.permissions = CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
-android.api = 31
-android.minapi = 21
-android.ndk = 23.1.7779620
-android.use_androidx = True
-fullscreen = 0
-EOF
+        echo "[app]" > $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "title = License Plate Recognition" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "package.name = licenseplaterecognition" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "package.domain = org.example" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "source.dir = ." >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "source.include_exts = py,png,jpg,kv" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "requirements = python3,kivy==2.0.0,opencv-python,numpy,pillow" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "orientation = landscape" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "[android]" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "android.permissions = CAMERA,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "android.api = 31" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "android.minapi = 21" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "android.ndk = 23.1.7779620" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "android.use_androidx = True" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
+        echo "fullscreen = 0" >> $GITHUB_WORKSPACE/kivy_app/buildozer.spec
 
     - name: Install buildozer and dependencies
       run: |
@@ -75,32 +73,30 @@ EOF
     - name: Create patched download.py file
       run: |
         # Create a patched download function that uses wget instead of urlretrieve
-        cat > $BUILDOZER_DIR/download.py << 'EOF'
-import os
-import subprocess
-import sys
-
-def download(url, filename, report_hook=None):
-    """Download a file using wget, bypassing the problematic urlretrieve."""
-    print(f"Downloading {url} to {filename}")
-    
-    # Use wget to download the file
-    result = subprocess.run(["wget", "-O", filename, url], 
-                          capture_output=True, text=True)
-    
-    if result.returncode != 0:
-        print(f"Error downloading {url}: {result.stderr}")
-        sys.exit(1)
-    
-    # If report_hook is provided, call it to simulate progress
-    if report_hook:
-        filesize = os.path.getsize(filename)
-        report_hook(0, 1024, filesize)
-        report_hook(filesize // 1024, 1024, filesize)
-        report_hook(filesize // 1024, filesize % 1024, filesize)
-    
-    return filename, None
-EOF
+        echo "import os" > $BUILDOZER_DIR/download.py
+        echo "import subprocess" >> $BUILDOZER_DIR/download.py
+        echo "import sys" >> $BUILDOZER_DIR/download.py
+        echo "" >> $BUILDOZER_DIR/download.py
+        echo "def download(url, filename, report_hook=None):" >> $BUILDOZER_DIR/download.py
+        echo "    \"\"\"Download a file using wget, bypassing the problematic urlretrieve.\"\"\"" >> $BUILDOZER_DIR/download.py
+        echo "    print(f\"Downloading ${{url}} to ${{filename}}\")" >> $BUILDOZER_DIR/download.py
+        echo "    " >> $BUILDOZER_DIR/download.py
+        echo "    # Use wget to download the file" >> $BUILDOZER_DIR/download.py
+        echo "    result = subprocess.run([\"wget\", \"-O\", filename, url], " >> $BUILDOZER_DIR/download.py
+        echo "                          capture_output=True, text=True)" >> $BUILDOZER_DIR/download.py
+        echo "    " >> $BUILDOZER_DIR/download.py
+        echo "    if result.returncode != 0:" >> $BUILDOZER_DIR/download.py
+        echo "        print(f\"Error downloading ${{url}}: ${{result.stderr}}\")" >> $BUILDOZER_DIR/download.py
+        echo "        sys.exit(1)" >> $BUILDOZER_DIR/download.py
+        echo "    " >> $BUILDOZER_DIR/download.py
+        echo "    # If report_hook is provided, call it to simulate progress" >> $BUILDOZER_DIR/download.py
+        echo "    if report_hook:" >> $BUILDOZER_DIR/download.py
+        echo "        filesize = os.path.getsize(filename)" >> $BUILDOZER_DIR/download.py
+        echo "        report_hook(0, 1024, filesize)" >> $BUILDOZER_DIR/download.py
+        echo "        report_hook(filesize // 1024, 1024, filesize)" >> $BUILDOZER_DIR/download.py
+        echo "        report_hook(filesize // 1024, filesize % 1024, filesize)" >> $BUILDOZER_DIR/download.py
+        echo "    " >> $BUILDOZER_DIR/download.py
+        echo "    return filename, None" >> $BUILDOZER_DIR/download.py
         echo "Created patched download.py file successfully!"
 
     - name: Modify buildozer __init__.py to use patched download function
