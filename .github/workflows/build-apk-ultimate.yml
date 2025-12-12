@@ -38,9 +38,10 @@ jobs:
       run: mkdir -p $GITHUB_WORKSPACE/kivy_app/bin
 
     - name: Create buildozer.spec file
-      run: |
-        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << 'EOF'
-[app]
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const specContent = `[app]
 title = License Plate Recognition
 package.name = licenseplaterecognition
 package.domain = org.example
@@ -56,7 +57,12 @@ android.minapi = 21
 android.ndk = 23.1.7779620
 android.use_androidx = True
 fullscreen = 0
-EOF
+`;
+          const fs = require('fs');
+          const path = require('path');
+          const filePath = path.join(process.env.GITHUB_WORKSPACE, 'kivy_app', 'buildozer.spec');
+          fs.writeFileSync(filePath, specContent);
+          console.log('Created buildozer.spec file successfully!');
 
     - name: Install buildozer with patched download function
       run: |
