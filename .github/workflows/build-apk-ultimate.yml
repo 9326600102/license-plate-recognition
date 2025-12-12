@@ -39,7 +39,7 @@ jobs:
 
     - name: Create buildozer.spec file
       run: |
-        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << EOF
+        cat > $GITHUB_WORKSPACE/kivy_app/buildozer.spec << 'EOF'
 [app]
 title = License Plate Recognition
 package.name = licenseplaterecognition
