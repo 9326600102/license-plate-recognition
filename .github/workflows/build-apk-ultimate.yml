@@ -79,14 +79,14 @@ jobs:
         echo "" >> $BUILDOZER_DIR/download.py
         echo "def download(url, filename, report_hook=None):" >> $BUILDOZER_DIR/download.py
         echo "    \"\"\"Download a file using wget, bypassing the problematic urlretrieve.\"\"\"" >> $BUILDOZER_DIR/download.py
-        echo "print(f\"Downloading ${{{{url}}}} to ${{{{filename}}}}\")" >> $BUILDOZER_DIR/download.py
+        echo "    print(f'Downloading {url} to {filename}')" >> $BUILDOZER_DIR/download.py
         echo "    " >> $BUILDOZER_DIR/download.py
         echo "    # Use wget to download the file" >> $BUILDOZER_DIR/download.py
         echo "    result = subprocess.run([\"wget\", \"-O\", filename, url], " >> $BUILDOZER_DIR/download.py
         echo "                          capture_output=True, text=True)" >> $BUILDOZER_DIR/download.py
         echo "    " >> $BUILDOZER_DIR/download.py
         echo "    if result.returncode != 0:" >> $BUILDOZER_DIR/download.py
-        echo "        print(f\"Error downloading ${{{{url}}}}: ${{{{result.stderr}}}}\")" >> $BUILDOZER_DIR/download.py
+        echo "        print(f'Error downloading {url}: {result.stderr}')" >> $BUILDOZER_DIR/download.py
         echo "        sys.exit(1)" >> $BUILDOZER_DIR/download.py
         echo "    " >> $BUILDOZER_DIR/download.py
         echo "    # If report_hook is provided, call it to simulate progress" >> $BUILDOZER_DIR/download.py
