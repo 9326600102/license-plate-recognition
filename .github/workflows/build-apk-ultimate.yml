@@ -64,20 +64,25 @@ fullscreen = 0
           fs.writeFileSync(filePath, specContent);
           console.log('Created buildozer.spec file successfully!');
 
-    - name: Install buildozer with patched download function
+    - name: Install buildozer and dependencies
       run: |
         pip3 install --upgrade pip
         # Install buildozer
         pip3 install buildozer==1.2.0 cython==0.29.21
-        
-        # Find buildozer installation location
+
+    - name: Find buildozer installation location
+      id: buildozer_path
+      run: |
         BUILDOZER_PATH=$(python3 -c "import buildozer; print(buildozer.__file__)")
         BUILDOZER_DIR=$(dirname $BUILDOZER_PATH)
+        echo "BUILDOZER_DIR=$BUILDOZER_DIR" >> $GITHUB_ENV
         echo "Buildozer found at: $BUILDOZER_DIR"
-        
-        # Create a patched download function that uses wget instead of urlretrieve
-        cat > $BUILDOZER_DIR/download.py << EOF
-import os
+
+    - name: Create patched download.py file
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const downloadContent = `import os
 import subprocess
 import sys
 
@@ -101,12 +106,18 @@ def download(url, filename, report_hook=None):
         report_hook(filesize // 1024, filesize % 1024, filesize)
     
     return filename, None
-EOF
+`;
+          const fs = require('fs');
+          const path = require('path');
+          const filePath = path.join(process.env.BUILDOZER_DIR, 'download.py');
+          fs.writeFileSync(filePath, downloadContent);
+          console.log('Created patched download.py file successfully!');
 
+    - name: Modify buildozer __init__.py to use patched download function
+      run: |
         # Modify buildozer's __init__.py to use our patched download function
         sed -i "s/from urllib.request import urlretrieve/from .download import download as urlretrieve/" $BUILDOZER_DIR/__init__.py
-        
-        echo "Buildozer download function patched successfully!"
+        echo "Buildozer __init__.py modified successfully!"
 
     - name: Build APK
       working-directory: $GITHUB_WORKSPACE/kivy_app
